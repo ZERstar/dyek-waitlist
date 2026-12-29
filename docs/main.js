@@ -1,7 +1,7 @@
 // From Supabase: Project Settings, API. Use the publishable key, never the secret one.
 // While these are empty, the page says the waitlist opens soon.
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
+const SUPABASE_URL = 'https://hjaqjynkznqlbqqossor.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Umg0PifOB89AMZb6zjNAsw_SeQT9-TG';
 
 const $ = (q) => [...document.querySelectorAll(q)];
 const show = (name, on) => $(`[data-if="${name}"]`).forEach((e) => { e.hidden = !on; });
