@@ -1,19 +1,11 @@
 # DYEK waitlist
 
 - `docs/` is the page, served by GitHub Pages. Plain HTML, CSS and JavaScript, with no build step.
-- `worker/` is a small Cloudflare Worker that saves sign-ups to a D1 database.
+- `supabase/schema.sql` sets up the sign-up list in Supabase.
 
 ## Open sign-ups
 
-From `worker/`:
+1. Run `supabase/schema.sql` in the Supabase SQL editor.
+2. Put the project URL and the publishable key at the top of `docs/main.js`. The publishable key is meant to be public. Never put the secret key here.
 
-1. `npx wrangler login`
-2. `npx wrangler d1 create dyek-waitlist`, then paste the id it prints into `wrangler.toml`
-3. `npx wrangler d1 execute dyek-waitlist --remote --file schema.sql`
-4. `npx wrangler deploy`, then paste the address it prints into `SIGNUP_URL` in `docs/main.js`
-
-If the page moves to its own domain, change `SITE_ORIGIN` in `wrangler.toml` and deploy again. Until `SIGNUP_URL` is set, the page says sign-ups aren't open yet.
-
-## Read the list
-
-`npx wrangler d1 execute dyek-waitlist --remote --command "SELECT * FROM signups"`
+Until both are set, the page says sign-ups aren't open yet. The list is in Supabase under Table Editor, `signups`.
