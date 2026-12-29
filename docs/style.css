@@ -67,6 +67,17 @@ a{color:inherit}a:hover{color:inherit}
 .what{padding:64px 20px;gap:56px}.what .top{grid-template-columns:minmax(0,1fr);gap:20px}.what .top p{font-size:18px;line-height:28px}.ask{grid-template-columns:minmax(0,1fr);gap:32px}.ask ul{margin-top:12px}.ask li{padding:12px 0;font-size:18px}
 .issue{padding:0 20px 64px;gap:28px}.issue li{grid-template-columns:minmax(0,1fr);gap:10px;padding:22px 0}.issue li p{font-size:19px;line-height:30px}
 .end{padding:56px 20px 32px;gap:44px}.end .row{grid-template-columns:minmax(0,1fr);gap:28px}.end footer{flex-direction:column;gap:12px}}
+/* Laptop and desktop: one shared page width, sized so the whole first screen (text, form and pictures) fits the window height */
+@container (min-width:900.02px){
+.wl .over,.wl .worlds,.what,.issue,.end{--page:min(100cqi - 96px,clamp(1120px,(100svh - 356px)*2.88 + 32px,1320px));padding-inline:calc((100cqi - var(--page))/2)}
+.over{padding-top:24px;padding-bottom:32px;row-gap:28px;column-gap:48px;grid-template-columns:minmax(0,1fr) 360px}
+.wl .over h1{font-size:calc(var(--page)*.057);letter-spacing:-.035em}.wl h2{font-size:48px;letter-spacing:-.035em}.wl h3{font-size:26px}
+.say{gap:14px}.say p{font-size:19px;line-height:29px}
+.worlds{gap:16px;padding-bottom:24px}.worlds .scene{border-radius:18px}
+.tag b{font-size:15px;padding:6px 12px}
+.what{padding-block:72px 88px;gap:72px}.issue{padding-bottom:88px;gap:32px}.issue li{padding:24px 0}.issue li p{font-size:19px;line-height:29px}.ask li{font-size:18px}
+.end{padding-block:72px 36px;gap:56px}.end .row{grid-template-columns:minmax(0,1fr) 400px}}
+@container (min-width:900.02px) and (max-width:1100px){.tag b{font-size:13px;padding:4px 10px}.over{column-gap:32px;grid-template-columns:minmax(0,1fr) 320px}}
 @container (max-width:620px){.objs div:nth-child(n+7){display:none}}
 @media (prefers-reduced-motion:reduce){.wl *,.wl *::after{animation:none!important}}
 [hidden]{display:none!important}
