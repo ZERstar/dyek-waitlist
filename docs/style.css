@@ -47,14 +47,14 @@ h1{font-size:clamp(42px,12.2vw,60px)}
 .pin[aria-pressed=true]{color:var(--paper)}.pin[aria-pressed=true]::before{background:var(--ink)}
 [data-view="4"] .pin[aria-pressed=true]{color:var(--ink)}[data-view="4"] .pin[aria-pressed=true]::before{background:#F0B72F}
 .route{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round;stroke-dasharray:.1 20;opacity:0;transition:opacity .3s}
-[data-view="0"] .route{opacity:.75;animation:route 1.2s linear 8}
+[data-view="0"] .route{opacity:.75}
 /* In the Money view, coins run back from the listener to the factory. */
 .coin{opacity:0;offset-rotate:0deg;offset-distance:100%}.coin circle{fill:#F0B72F;stroke:var(--ink);stroke-width:2.5}.coin text{font:700 20px var(--sans);text-anchor:middle;fill:var(--ink)}
 [data-view="2"] .coin{animation:pay 4.5s linear 2 both}
-.lamp{fill:#5CF08A;opacity:0;animation:blink 2s 6}
-.wave path{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;opacity:0;animation:blink 1.6s 8}.wave path+path{animation-delay:.3s}
-.tick{transform-box:fill-box;transform-origin:center;animation:pop .5s 1.6s cubic-bezier(.3,1.6,.6,1) both}.tick circle{fill:#47752A}.tick path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-.parcel{animation:ship 3s 2.2s cubic-bezier(.45,0,.3,1) both}
+.film{position:absolute;inset:0;width:100%;height:100%}
+.street{position:relative}
+.play{position:absolute;right:12px;height:44px;padding:0 16px;border:0;border-radius:99px;background:#FFFFFFD9;font-size:15px;font-weight:600;transform:translateY(-56px)}
+.play:hover{background:#fff}
 
 .strip{display:flex;gap:16px;align-items:center;justify-content:space-between;min-height:150px;padding:14px 18px 14px 20px}
 .fact{animation:rise .3s ease-out}
@@ -123,12 +123,7 @@ h1{font-size:clamp(46px,4.7vw,60px);margin-bottom:8px}
 .three{flex-direction:row;align-items:flex-end}.three>div{flex:1}
 .end footer{flex-direction:row;justify-content:space-between;align-items:baseline}
 }
-@keyframes route{to{stroke-dashoffset:-20.1}}
 @keyframes pay{0%{offset-distance:100%;opacity:0}8%,92%{opacity:1}100%{offset-distance:0%;opacity:0}}
-@keyframes blink{50%{opacity:.75}}
-@keyframes pop{from{transform:scale(0)}}
-@keyframes ship{to{transform:translate(-43%,27%)}}
-
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 [hidden]{display:none!important}
