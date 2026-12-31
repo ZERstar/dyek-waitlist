@@ -42,8 +42,8 @@ pan.addEventListener('scroll', () => {
 }, { passive: true });
 if (pan.scrollWidth > pan.clientWidth) pan.scrollLeft = centres[0] * pan.scrollWidth - pan.clientWidth / 2;
 // The film: one order, from the belt to the armchair. Every frame is worked out from the time alone.
-const FILM = 21.5, STARTS = [0, 2.6, 5.2, 14.2]; // seconds; when each stop's part begins
-const S = {"h1": [0, 96, 114, 343, 402], "h2": [98, 89, 107, 469, 349], "parcel": [189, 61, 46, 1347, 426], "truck": [252, 232, 173, 1079, 408], "door": [486, 32, 84, 1289, 436], "open": [520, 102, 84, 1714, 384], "front": [624, 75, 47, 1727, 421], "worn": [701, 44, 66, 1953, 255], "hp": [747, 148, 156, 772, 132]}; // piece: [x on the sheet, width, height, x on the street, y on the street]
+const FILM = 22, STARTS = [0, 2.6, 5.2, 14.7]; // seconds; when each stop's part begins
+const S = {"h1": [0, 96, 114, 343, 402], "h2": [98, 89, 107, 469, 349], "parcel": [189, 61, 46, 1347, 426], "truck": [252, 232, 173, 1079, 408], "door": [486, 32, 84, 1289, 436], "open": [520, 102, 84, 1714, 384], "body": [624, 78, 64, 1724, 404], "front": [704, 75, 47, 1727, 421], "worn": [781, 44, 66, 1953, 255], "hp": [827, 148, 156, 772, 132]}; // piece: [x on the sheet, width, height, x on the street, y on the street]
 const canvas = $('.film')[0], ctx = canvas.getContext('2d'), playing = $('.play')[0];
 const [plate, sheet] = ['img/plate.webp', 'img/pieces.webp'].map((src) => Object.assign(new Image(), { src }));
 const route = new Path2D($('.route')[0].getAttribute('d'));
@@ -83,6 +83,32 @@ const pill = (text, x, y, k, fill = '#47752A', color = '#fff', size = 23) => {
 };
 // The film's own labels step aside when another view puts its labels on the street.
 const badge = (text, x, y, t, a, b) => view === 0 && pill(text, x, y - 6 * ease(t, a, a + .4), pop(t, a) * (1 - ease(t, b - .25, b)));
+// The cardboard box, drawn flap by flap: k = 0 is wide open, 1 is shut; tape runs 0 to 1. (x, y) is its bottom corner.
+const RIM = [[140, 745], [332, 699], [440, 775], [255, 803]], MIDL = [197, 774], MIDR = [386, 737];
+const FLAPS = [ // two hinge corners, the free edge when open and when shut, the colour
+  [RIM[1], RIM[2], [496, 712], [384, 648], [345, 787], [240, 720], '#CDA06C'], [RIM[0], RIM[3], [208, 850], [103, 783], [345, 787], [240, 720], '#D6AB78'],
+  [RIM[0], RIM[1], [300, 620], [112, 672], MIDR, MIDL, '#D9AF7D'], [RIM[3], RIM[2], [452, 812], [262, 842], MIDR, MIDL, '#DDB484']];
+const box = (x, y, s, k, tape, inside) => {
+  const [sx, w, h, X, Y] = S.body, at = ([a, b]) => [a / 4 + 1690, b / 4 + 230];
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-1755.5, -466.5);
+  ctx.drawImage(sheet, sx, 0, w, h, X, Y, w, h);
+  if (inside) { inside(); const [fx, fw, fh, FX, FY] = S.front; ctx.drawImage(sheet, fx, 0, fw, fh, FX, FY, fw, fh); }
+  ctx.lineJoin = 'round'; ctx.lineWidth = .8; ctx.strokeStyle = '#A87B4A';
+  ctx.fillStyle = '#C99C67'; ctx.beginPath(); [RIM[0], RIM[3], [262, 946], [160, 900]].forEach((p) => ctx.lineTo(...at(p))); ctx.closePath(); ctx.fill(); // the side the open flap covered
+  FLAPS.forEach(([a, b, c1, d1, c2, d2, color], i) => {
+    const q = ease(k, i < 2 ? 0 : .4, i < 2 ? .6 : 1), up = -70 * Math.sin(q * Math.PI);
+    if (i === 3 && q === 0) return; // the front flap hangs out of sight until it folds over
+    const c = at([mix(c1[0], c2[0], q), mix(c1[1], c2[1], q) + up]), d = at([mix(d1[0], d2[0], q), mix(d1[1], d2[1], q) + up]);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(...at(a)); ctx.lineTo(...at(b)); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  if (tape > 0) {
+    const l = at(MIDL), r = at(MIDR), m = Math.min(1, tape / .7), down = part(tape, .7, 1);
+    ctx.strokeStyle = '#F0C04A'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(mix(r[0], l[0], m), mix(r[1], l[1], m)); ctx.lineTo(...r); ctx.stroke();
+    if (down) { ctx.strokeStyle = '#DDA935'; ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(l[0] + .8, l[1] + 16 * down); ctx.stroke(); }
+  }
+  ctx.restore();
+};
 const shade = (x, y, w, h, alpha) => {
   ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.scale(1, h / w);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, '#3a2c1c'); g.addColorStop(.6, '#3a2c1c99'); g.addColorStop(1, '#3a2c1c00');
@@ -99,7 +125,7 @@ const frame = (t) => {
 
   // Made: the belt moves both pairs along, and the light blinks as each one passes.
   const belt = ease(t, .4, 2.3);
-  put('h2', -52 * belt, 27 * belt); put('h1', -52 * belt, 27 * belt);
+  put('h2', -52 * belt, 27 * belt); put('h1', -52 * belt, 27 * belt, 1, 1, .5, 1, 1 - part(t, 5.6, 5.75));
   ctx.save(); ctx.globalAlpha = .55 * Math.abs(Math.sin(t * 3)) * (1 - part(t, 2.4, 2.8)); ctx.fillStyle = '#5CF08A'; ctx.beginPath(); ctx.arc(522, 316, 15, 0, 7); ctx.fill(); ctx.restore();
   badge('Made', 392, 385, t, 1.5, 3);
 
@@ -116,59 +142,67 @@ const frame = (t) => {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 23); ctx.lineTo(6, 18); ctx.lineTo(10, 27); ctx.lineTo(14.5, 25); ctx.lineTo(10.5, 16.5); ctx.lineTo(18, 16); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
 
-  // Packed: an open box rolls in, a pair drops into it and it shuts.
-  const bx = 1375.8 - S.open[3] - 41.5, by = 471 - S.open[4] - 82.5, PX = .41, PY = .98;
-  if (t > 5.2 && t < 7.45) {
-    const roll = 1 - ease(t, 5.2, 6), a = part(t, 5.2, 5.45), sit = 1 + .05 * Math.sin(part(t, 6.95, 7.2) * Math.PI);
-    const squash = 1 - .35 * ease(t, 7.2, 7.45);
-    const at = (n) => { // the front of the box is part of the same drawing, so both use the box's own anchor
-      const [x, w, h, X, Y] = S[n], ax = S.open[3] + 41.5, ay = S.open[4] + 82.5;
-      ctx.save(); ctx.globalAlpha *= a; ctx.translate(ax + bx + 30 * roll, ay + by - 16 * roll); ctx.scale(.78 / squash ** .3, .78 * squash * sit);
-      ctx.drawImage(sheet, x, 0, w, h, X - ax, Y - ay, w, h); ctx.restore();
-    };
-    at('open');
-    if (t > 6.05) { const d = part(t, 6.2, 6.95); putAt('hp', 1383, mix(300, 444, d * d), mix(.42, .27, d), part(t, 6.05, 6.25) * (1 - part(t, 6.93, 7))); at('front'); }
-  }
   // Loaded: the parcel rolls into the truck and the door shuts.
-  const load = ease(t, 8.5, 9.8);
-  if (t >= 7.45 && load < 1) put('parcel', -94 * load, 48 * load, pop(t, 7.42) || 1, undefined, .5, 1, 1 - part(t, 9.65, 9.8));
-  badge('Packed', 1377, 405, t, 7.55, 8.75);
+  const load = ease(t, 9, 10.3);
+  if (t >= 8.4 && load < 1) put('parcel', -94 * load, 48 * load, 1, 1, .5, 1, 1 - part(t, 10.15, 10.3));
+  // Packed: a box rolls in, the finished pair hops over from the factory, the flaps fold and the tape goes on.
+  if (t > 5.2 && t < 8.55) {
+    const roll = 1 - ease(t, 5.2, 6);
+    ctx.save(); ctx.globalAlpha = part(t, 5.2, 5.45) * (1 - part(t, 8.4, 8.55));
+    box(1376 + 30 * roll, 471 - 16 * roll, .8, part(t, 7.15, 7.95), part(t, 7.95, 8.35));
+    ctx.restore();
+    const hop = part(t, 5.6, 7), k = hop * hop * (3 - 2 * hop);
+    if (hop > 0 && hop < 1) {
+      const y = hop < .5 ? mix(455, 150, Math.sin(hop * Math.PI)) : mix(438, 150, Math.sin(hop * Math.PI));
+      putAt('hp', mix(341, 1379, k), y, mix(.52, .27, k), part(t, 5.6, 5.75), .5 * Math.sin(hop * Math.PI * 2));
+      if (hop > .93) box(1376, 471, .8, 0, 0, () => {}); // the last stretch happens inside the box
+    }
+  }
+  badge('Packed', 1377, 405, t, 8.3, 9.4);
+  t -= .5;
 
   // On its way: the truck pulls out, turns round and drives to the house.
   const out = ease(t, 10.7, 11.4), flip = ease(t, 11.4, 11.85), go = ease(t, 11.85, 14.2);
   const tx = -10 * out + 372 * go, ty = 34 * out, bob = go > 0 && go < 1 ? Math.sin(t * 22) * 1.2 : 0;
   const jolt = 3 * Math.sin(part(t, 9.7, 10) * Math.PI);
-  const turn = Math.cos(flip * Math.PI), face = Math.abs(turn) < .06 ? .06 : turn;
+  // It turns by narrowing to three-quarter width and blending into its mirror image, so it never goes flat.
+  const turn = 1 - .42 * Math.sin(flip * Math.PI), blend = part(flip, .42, .58), face = blend < 1 ? turn : -turn;
   const middle = S.truck[3] + S.truck[1] / 2;
   shade(middle + tx + 4, 566 + ty, 128 * Math.max(.45, Math.abs(face)), 26, .5);
+  // Delivered: the parcel comes up from behind the truck and lands on the table.
+  const hop = part(t, 14.4, 15.4), H = S.parcel;
+  const parcel = () => {
+    const x = mix(1575, 1757, hop), y = mix(540, 466, hop) - 165 * Math.sin(hop * Math.PI), s = mix(.95, 1.2, hop) * (pop(t, 15.4) || 1);
+    if (hop === 1) shade(1757, 460, 46, 14, .35);
+    put('parcel', x - (H[3] + H[1] / 2), y - (H[4] + H[2]), s, s);
+  };
+  if (hop > 0 && hop < .32) parcel();
   const shut = ease(t, 10, 10.4);
-  put('truck', tx, ty + bob + jolt - 14 * Math.sin(flip * Math.PI), face, 1);
+  const lift = ty + bob + jolt - 10 * Math.sin(flip * Math.PI);
+  if (blend < 1) put('truck', tx, lift, turn, 1);
+  put('truck', tx, lift, -turn, 1, .5, 1, blend);
   if (shut < 1) put('door', tx, ty + jolt, 1 - shut, 1, 0, 1);
   if (go > 0 && go < 1) for (let i = 0; i < 4; i++) {
     const p = (t * 1.6 + i / 4) % 1;
     ctx.save(); ctx.globalAlpha = .5 * (1 - p) * Math.min(1, go * 8, (1 - go) * 8); ctx.fillStyle = '#E3D2BC'; ctx.beginPath(); ctx.arc(middle + tx - 118 - p * 46, 588 - p * 16 + (i % 2) * 6, 5 + p * 13, 0, 7); ctx.fill(); ctx.restore();
   }
+  if (hop >= .32 && t < 16.45) parcel();
   badge('Loaded', 1215, 385, t, 10, 11.3);
   badge('On its way', middle + tx, 425 + bob, t, 11.9, 14.3);
 
-  // Delivered: the parcel hops from the truck to the table.
-  const hop = part(t, 14.5, 15.4), H = S.parcel;
-  if (hop > 0 && t < 16.4) {
-    const x = mix(1590, 1757, hop), y = mix(500, 466, hop) - 130 * Math.sin(hop * Math.PI), land = pop(t, 15.4) || 1, s = mix(.9, 1.22, hop);
-    const wob = t > 16 ? 1 - .2 * ease(t, 16.1, 16.4) : 1;
-    if (hop === 1) shade(1757, 460, 46, 14, .35);
-    put('parcel', x - (H[3] + H[1] / 2), y - (H[4] + H[2]), s * land / wob ** .3, s * wob * land, .5, 1, part(t, 14.5, 14.65));
-  }
   badge('Delivered', 1757, 372, t, 15.5, 17);
 
   // Opened: the lid comes up, and the headphones go where they belong.
-  if (t >= 16.4) {
-    const lid = pop(t, 16.36) || 1;
-    put('open', 0, 0, lid, lid, PX, PY);
-    const fly = part(t, 16.7, 18), e = ease(t, 16.7, 18);
-    if (fly > 0 && fly < 1) putAt('hp', mix(1765, 1972, e), mix(415, 292, e) - 95 * Math.sin(fly * Math.PI), mix(.24, .4, e), part(t, 16.7, 16.85) * (1 - part(t, 17.9, 18)), .25 * Math.sin(fly * Math.PI));
-    if (fly < .16) put('front', 0, 0, 1);
-    put('worn', 0, 0, 1, 1, .5, .5, part(t, 17.85, 18));
+  if (t >= 16.3) {
+    ctx.save(); ctx.globalAlpha = part(t, 16.3, 16.45);
+    box(1755.5, 466.5, 1, 1 - part(t, 16.5, 17.2), 1 - part(t, 16.45, 16.7));
+    ctx.restore();
+    const fly = part(t, 17.1, 18.2), e = ease(t, 17.1, 18.2);
+    if (fly > 0 && fly < 1) {
+      putAt('hp', mix(1762, 1972, e), mix(428, 292, e) - 95 * Math.sin(fly * Math.PI), mix(.26, .4, e), 1 - part(t, 18.1, 18.2), .25 * Math.sin(fly * Math.PI));
+      if (fly < .2) put('front');
+    }
+    put('worn', 0, 0, 1, 1, .5, .5, part(t, 18.05, 18.2));
   }
   if (t > 18) for (let i = 0; i < 3; i++) {
     const p = ((t - 18) * .55 + i / 3) % 1;
@@ -195,7 +229,7 @@ const tick = (now) => {
   if (view === 0 && follow) {
     const s = stopAt(clock);
     if (s !== stop) { notes.setAttribute('aria-live', 'off'); show(0, s, false); }
-    const truck = clock > 11.4 && clock < 14.2 ? 1185 + 372 * ease(clock, 11.85, 14.2) : 0;
+    const truck = clock > 11.9 && clock < 14.7 ? 1185 + 372 * ease(clock, 12.35, 14.7) : 0;
     camera(truck || centres[s] * 2172, .09);
   }
   requestAnimationFrame(tick);
