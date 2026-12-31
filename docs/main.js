@@ -1,5 +1,4 @@
 // From Supabase: Project Settings, API. Use the publishable key, never the secret one.
-// While these are empty, the page says the waitlist opens soon.
 const SUPABASE_URL = 'https://hjaqjynkznqlbqqossor.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Umg0PifOB89AMZb6zjNAsw_SeQT9-TG';
 
@@ -11,42 +10,38 @@ const send = (email, market) => fetch(`${SUPABASE_URL}/rest/v1/rpc/join_waitlist
 }).then((r) => { if (!r.ok) throw new Error(r.status); });
 let joined = '';
 
-// The miniature: one market at a time, three points in each.
-const tabs = $('[role=tab]'), markets = $('.market');
-const pick = (i, focus) => {
-  tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; });
-  markets.forEach((m, k) => { m.hidden = k !== i; });
-  if (focus) tabs[i].focus();
+// One street, five ways to look at it. Each view has a point at each of the four stops.
+const street = $('.street')[0], pan = $('.pan')[0], views = $('.views button'), pins = $('.pin'), facts = $('.fact'), next = $('.next')[0];
+const centres = [380, 880, 1340, 1870].map((x) => x / 2172); // where each stop sits on the picture
+let view = 0, stop = 0;
+const show = (v, s, scroll = true) => {
+  view = v; stop = s;
+  street.dataset.view = v;
+  views.forEach((b, i) => b.setAttribute('aria-pressed', i === v));
+  pins.forEach((p) => { p.hidden = +p.dataset.v !== v; p.setAttribute('aria-pressed', +p.dataset.s === s); });
+  facts.forEach((f) => { f.hidden = +f.dataset.v !== v || +f.dataset.s !== s; });
+  next.textContent = s < 3 ? 'Next' : v < views.length - 1 ? `See ${views[v + 1].textContent.toLowerCase()}` : 'Start again';
+  const row = views[v].parentElement;
+  row.scrollLeft = views[v].offsetLeft - row.offsetLeft - 40;
+  if (scroll) pan.scrollTo({ left: centres[s] * pan.scrollWidth - pan.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 };
-tabs.forEach((t, i) => {
-  t.addEventListener('click', () => pick(i));
-  t.addEventListener('keydown', (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (step) { e.preventDefault(); pick((i + step + tabs.length) % tabs.length, true); }
-  });
-});
-markets.forEach((m, i) => {
-  const dots = $('.dot', m), facts = $('.fact', m), next = m.querySelector('.next');
-  let at = 0;
-  const open = (k) => {
-    at = k;
-    dots.forEach((d, j) => d.setAttribute('aria-pressed', j === k));
-    facts.forEach((f, j) => { f.hidden = j !== k; });
-    next.textContent = k === dots.length - 1 ? 'Next market' : 'Next';
-  };
-  dots.forEach((d, k) => d.addEventListener('click', () => open(k)));
-  next.addEventListener('click', () => {
-    if (at < dots.length - 1) return open(at + 1);
-    open(0);
-    const n = (i + 1) % markets.length;
-    pick(n);
-    markets[n].querySelector('.next').focus({ preventScroll: true });
-  });
-});
+views.forEach((b, i) => b.addEventListener('click', () => show(i, stop)));
+pins.forEach((p) => p.addEventListener('click', () => show(+p.dataset.v, +p.dataset.s)));
+next.addEventListener('click', () => (stop < 3 ? show(view, stop + 1) : show((view + 1) % views.length, 0)));
+// On a phone, swiping the street picks the stop in the middle.
+let wait;
+pan.addEventListener('scroll', () => {
+  clearTimeout(wait);
+  wait = setTimeout(() => {
+    const mid = (pan.scrollLeft + pan.clientWidth / 2) / pan.scrollWidth;
+    const s = centres.reduce((a, c, i) => (Math.abs(c - mid) < Math.abs(centres[a] - mid) ? i : a), 0);
+    if (s !== stop) show(view, s, false);
+  }, 140);
+}, { passive: true });
+if (pan.scrollWidth > pan.clientWidth) pan.scrollLeft = centres[0] * pan.scrollWidth - pan.clientWidth / 2;
 
 // Sign-ups.
-if (SUPABASE_URL && SUPABASE_KEY) {
-  $('[data-closed]').forEach((e) => { e.hidden = true; });
+{
   $('.join').forEach((form) => {
     const vote = form.classList.contains('vote'), err = form.querySelector('.err'), button = form.querySelector('[type=submit]');
     const own = form.elements.own, radios = $('[name=market]', form);
@@ -61,7 +56,7 @@ if (SUPABASE_URL && SUPABASE_KEY) {
       e.preventDefault();
       const email = joined || form.elements.email.value.trim();
       const market = vote ? own.value.trim() || radios.find((r) => r.checked)?.value : '';
-      if (vote && !market) return fail('Pick a market or type one in.');
+      if (vote && !market) return fail('Pick a market or type a question.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Enter an email address, like you@example.com.');
       button.disabled = true;
       try {
@@ -76,7 +71,7 @@ if (SUPABASE_URL && SUPABASE_KEY) {
           $('[data-joined] p').forEach((p) => { p.hidden = true; });
         } else {
           $('[data-mail]').forEach((d) => { d.hidden = true; });
-          $('.vote [type=submit]').forEach((b) => { b.textContent = 'Suggest it'; });
+          $('.vote [type=submit]').forEach((b) => { b.textContent = 'Send it'; });
         }
       } catch { fail('That didn’t go through. Please try again.'); }
       button.disabled = false;
