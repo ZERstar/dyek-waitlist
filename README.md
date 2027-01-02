@@ -6,7 +6,7 @@
 
 ## Share links
 
-Make them in the dashboard. Each one looks like `https://zerstar.github.io/dyek-waitlist/?ref=linkedin-launch-post`. Ordinary `utm_source` and `utm_campaign` tags work too.
+Make them in the dashboard. Each one looks like `https://dyek.dpdns.org/?ref=linkedin-launch-post`. Ordinary `utm_source` and `utm_campaign` tags work too.
 
 ## What a visit records
 

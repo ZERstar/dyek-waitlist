@@ -83,7 +83,7 @@ create policy "admins read" on public.signups for select to authenticated using 
 create function private.channel_for(p_from text) returns text
 language sql immutable set search_path = '' as $$
   select case
-    when h is null or h = '' or h = 'zerstar.github.io' then 'Direct or unknown'
+    when h is null or h = '' or h in ('zerstar.github.io', 'dyek.dpdns.org') then 'Direct or unknown'
     when h ~ 'linkedin|^lnkd\.in$|^li$' then 'LinkedIn'
     when h ~ 'instagram|^ig$' then 'Instagram'
     when h ~ 'whatsapp|^wa\.me$|^wa$' then 'WhatsApp'
